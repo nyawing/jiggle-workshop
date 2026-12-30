@@ -12,7 +12,7 @@ import { projectOwners, resolveSkinParts, createChain, appendChain, chainPaths, 
 import { surfaceGraph, type SurfaceGraph } from './brush';
 import './style.css';
 import { installWorkspace } from './workspace';
-import { floorGrid, orientation } from './viewport';
+import { floorGrid, orientation, weightChainGuide } from './viewport';
 import { launchCloth, practiceCape } from './launch-cloth';
 import { linearGradient } from './weight-gradient';
 import { WeightStroke } from './weight-stroke';
@@ -373,6 +373,7 @@ const frameTouched = new Set<number>();
 let strokeOperation = '';
 let surfaceSelection = new Set<number>(), smoothSelected = false;
 let selectionDots: THREE.Points | null = null;
+const weightGuide = weightChainGuide(stage);
 const hoverCanvas = document.createElement('canvas');
 hoverCanvas.className = 'weight-hover';
 getElement('stage').append(hoverCanvas);
@@ -709,6 +710,7 @@ function syncSelection() {
         activeChain = bones[chainPaths(bones)[0][0]].name;
     chainEndpoints();
     const path = activePath(), partSelect = getElement<HTMLSelectElement>('chainSelect');
+    weightGuide.select(creating ? [] : path);
     partSelect.replaceChildren(...chainPaths(bones).map((p, i) => new Option(partNames[bones[p[0]].name] ?? `Часть ${i + 1}`, bones[p[0]].name)));
     if (!bones.length || creating)
         partSelect.add(new Option('Новая часть', ''));
@@ -1972,7 +1974,9 @@ renderer.setAnimationLoop(() => { const time = performance.now(), dt = Math.max(
   });
   if (fitting.enabled)
     updateFitting(dt); if (!fitting.shiftLock)
-    controls.update(); updateMarkers(); void physics(dt); renderer.render(scene, camera); showPin(); });
+    controls.update(); updateMarkers(); void physics(dt); renderer.render(scene, camera); showPin();
+    weightGuide.draw(!running && !fitting.enabled && !weightView.hidden ? mesh : null, camera);
+});
 if (window.workshop?.testMode)
     window.workshopInspect = () => {
         mesh?.updateWorldMatrix(true, true);
